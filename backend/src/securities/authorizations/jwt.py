@@ -27,7 +27,7 @@ class JWTGenerator:
         else:
             expire = datetime.datetime.utcnow() + datetime.timedelta(minutes=settings.JWT_MIN)
 
-        to_encode.update(JWToken(exp=expire, sub=settings.JWT_SUBJECT).dict())
+        to_encode.update(JWToken(exp=expire, sub=settings.JWT_SUBJECT).model_dump())
 
         return jose_jwt.encode(to_encode, key=settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
@@ -36,7 +36,7 @@ class JWTGenerator:
             raise EntityDoesNotExist(f"Cannot generate JWT token for without Account entity!")
 
         return self._generate_jwt_token(
-            jwt_data=JWTAccount(username=account.username, email=account.email).dict(),  # type: ignore
+            jwt_data=JWTAccount(username=account.username, email=account.email).model_dump(),  # type: ignore
             expires_delta=datetime.timedelta(minutes=settings.JWT_ACCESS_TOKEN_EXPIRATION_TIME),
         )
 

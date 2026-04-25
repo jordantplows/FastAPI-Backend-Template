@@ -77,7 +77,7 @@ class AccountCRUDRepository(BaseCRUDRepository):
         return db_account  # type: ignore
 
     async def update_account_by_id(self, id: int, account_update: AccountInUpdate) -> Account:
-        new_account_data = account_update.dict()
+        new_account_data = account_update.model_dump()
 
         select_stmt = sqlalchemy.select(Account).where(Account.id == id)
         query = await self.async_session.execute(statement=select_stmt)
@@ -92,7 +92,7 @@ class AccountCRUDRepository(BaseCRUDRepository):
             update_stmt = update_stmt.values(username=new_account_data["username"])
 
         if new_account_data["email"]:
-            update_stmt = update_stmt.values(username=new_account_data["email"])
+            update_stmt = update_stmt.values(email=new_account_data["email"])
 
         if new_account_data["password"]:
             update_account.set_hash_salt(hash_salt=pwd_generator.generate_salt)  # type: ignore

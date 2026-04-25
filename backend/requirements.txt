@@ -1,7 +1,6 @@
 alembic
 asgi_lifespan
 argon2_cffi
-asyncio
 asyncpg
 bcrypt
 black
@@ -14,16 +13,16 @@ isort
 loguru
 mypy
 passlib
-pathlib
+pydantic-settings
 pre-commit
 python-dotenv
 python-decouple
-python-jose
+python-jose[cryptography]
 python-slugify
 pytest
 pytest-asyncio
 pytest-cov
 pytest-xdist
-SQLAlchemy==2.0.0b3
+SQLAlchemy>=2.0.0
 trio
 uvicorn

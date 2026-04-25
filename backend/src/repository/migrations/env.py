@@ -61,7 +61,6 @@ async def run_migrations_online() -> None:
             config.get_section(config.config_ini_section),  # type: ignore
             prefix="sqlalchemy.",
             poolclass=SQLAlchemyNullPool,
-            future=True,
         )
     )
 
