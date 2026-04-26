@@ -1,0 +1,153 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: FastAPI backend deployed via AWS SAM with API Gateway and Lambda
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 512
+    Runtime: python3.11
+
+Parameters:
+  Environment:
+    Type: String
+    Default: PROD
+    AllowedValues:
+      - DEV
+      - STAGE
+      - PROD
+  PostgresHost:
+    Type: String
+  PostgresPort:
+    Type: String
+    Default: "5432"
+  PostgresDB:
+    Type: String
+  PostgresUsername:
+    Type: String
+  PostgresPassword:
+    Type: String
+    NoEcho: true
+  PostgresSchema:
+    Type: String
+    Default: postgresql
+  JwtSecretKey:
+    Type: String
+    NoEcho: true
+  JwtSubject:
+    Type: String
+  JwtTokenPrefix:
+    Type: String
+  JwtAlgorithm:
+    Type: String
+    Default: HS256
+  HashingAlgorithmLayer1:
+    Type: String
+    Default: bcrypt
+  HashingAlgorithmLayer2:
+    Type: String
+    Default: argon2
+  HashingSalt:
+    Type: String
+    NoEcho: true
+  ApiToken:
+    Type: String
+    NoEcho: true
+  AuthToken:
+    Type: String
+    NoEcho: true
+
+Resources:
+  BackendFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.aws_lambda_handler.handler
+      CodeUri: backend/
+      Description: FastAPI backend Lambda function
+      Architectures:
+        - x86_64
+      Events:
+        ApiCatchAll:
+          Type: Api
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+        ApiRoot:
+          Type: Api
+          Properties:
+            Path: /
+            Method: ANY
+      Environment:
+        Variables:
+          ENVIRONMENT: !Ref Environment
+          DEBUG: "False"
+          POSTGRES_HOST: !Ref PostgresHost
+          POSTGRES_PORT: !Ref PostgresPort
+          POSTGRES_DB: !Ref PostgresDB
+          POSTGRES_USERNAME: !Ref PostgresUsername
+          POSTGRES_PASSWORD: !Ref PostgresPassword
+          POSTGRES_SCHEMA: !Ref PostgresSchema
+          BACKEND_SERVER_HOST: "0.0.0.0"
+          BACKEND_SERVER_PORT: "8000"
+          BACKEND_SERVER_WORKERS: "1"
+          DB_TIMEOUT: "5"
+          DB_POOL_SIZE: "5"
+          DB_MAX_POOL_CON: "5"
+          DB_POOL_OVERFLOW: "10"
+          IS_DB_ECHO_LOG: "False"
+          IS_DB_EXPIRE_ON_COMMIT: "False"
+          IS_DB_FORCE_ROLLBACK: "False"
+          IS_ALLOWED_CREDENTIALS: "True"
+          API_TOKEN: !Ref ApiToken
+          AUTH_TOKEN: !Ref AuthToken
+          JWT_SECRET_KEY: !Ref JwtSecretKey
+          JWT_SUBJECT: !Ref JwtSubject
+          JWT_TOKEN_PREFIX: !Ref JwtTokenPrefix
+          JWT_ALGORITHM: !Ref JwtAlgorithm
+          JWT_MIN: "60"
+          JWT_HOUR: "23"
+          JWT_DAY: "6"
+          HASHING_ALGORITHM_LAYER_1: !Ref HashingAlgorithmLayer1
+          HASHING_ALGORITHM_LAYER_2: !Ref HashingAlgorithmLayer2
+          HASHING_SALT: !Ref HashingSalt
+      VpcConfig:
+        SecurityGroupIds:
+          - !Ref LambdaSecurityGroup
+        SubnetIds:
+          - !Ref PrivateSubnet1
+          - !Ref PrivateSubnet2
+
+  LambdaSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for FastAPI Lambda function
+      VpcId: !Ref VPC
+
+  VPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+
+  PrivateSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: 10.0.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs ""]
+
+  PrivateSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: 10.0.2.0/24
+      AvailabilityZone: !Select [1, !GetAZs ""]
+
+Outputs:
+  BackendApiUrl:
+    Description: API Gateway URL for the FastAPI backend
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/"
+  BackendFunction:
+    Description: Lambda function ARN
+    Value: !GetAtt BackendFunction.Arn

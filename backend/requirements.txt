@@ -9,9 +9,11 @@ colorama
 email-validator
 fastapi
 greenlet
+gunicorn
 httpx
 isort
 loguru
+mangum
 mypy
 passlib
 pathlib
